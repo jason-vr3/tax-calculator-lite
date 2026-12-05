@@ -677,14 +677,22 @@ class TaxCalculator(tk.Tk):
             "4. 财务大写：支持一键填入总价、支持负数与角分厘转换。"
         )
 
-        tk.Label(
+        txt_desc = tk.Text(
             about_win,
-            text=desc,
+            width=46,
+            height=8,
             font=self.font_main,
-            justify="left",
             bg="#ffffff",
             fg="#334155",
-        ).pack(anchor="w", pady=(0, 14))
+            bd=0,
+            highlightthickness=0,
+            wrap="word",
+            cursor="xterm",
+        )
+        txt_desc.insert("1.0", desc)
+        txt_desc.bind("<Key>", self._readonly_text_key_guard)
+        txt_desc.bind("<Button-3>", self.show_context_menu)
+        txt_desc.pack(anchor="w", pady=(0, 12))
 
         tk.Label(
             about_win,
@@ -719,16 +727,36 @@ class TaxCalculator(tk.Tk):
         input_frame = ttk.LabelFrame(top_frame, text=" 数据录入 ", style="Card.TLabelframe")
         input_frame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 12))
 
-        ttk.Label(input_frame, text="① 税率 (%):", style="Card.TLabel").grid(
-            row=0, column=0, sticky="e", pady=9, padx=(12, 8)
-        )
+        def add_row_label(row_idx, badge_text, label_text, is_rmb=False):
+            lbl_box = ttk.Frame(input_frame, style="Card.TFrame")
+            lbl_box.grid(row=row_idx, column=0, sticky="w", pady=9, padx=(14, 10))
+            badge_bg = "#fee2e2" if is_rmb else "#eff6ff"
+            badge_fg = self.COLORS["rmb"] if is_rmb else "#1d4ed8"
+            tk.Label(
+                lbl_box,
+                text=badge_text,
+                font=("Microsoft YaHei", 9, "bold"),
+                bg=badge_bg,
+                fg=badge_fg,
+                width=2,
+                anchor="center",
+            ).pack(side=tk.LEFT, padx=(0, 6))
+            ttk.Label(
+                lbl_box,
+                text=label_text,
+                style="Rmb.TLabel" if is_rmb else "Card.TLabel",
+            ).pack(side=tk.LEFT)
+
+        add_row_label(0, "①", "税率 (%)")
         rate_frame = ttk.Frame(input_frame, style="Card.TFrame")
         rate_frame.grid(row=0, column=1, sticky="w", pady=9, padx=(0, 12))
 
-        self.spin_r = ttk.Spinbox(
-            rate_frame, from_=0, to=100, increment=1, textvariable=self.var_R, font=self.font_input, width=6
-        )
-        self.spin_r.pack(side=tk.LEFT, padx=(0, 6))
+        # 易点击的 [ − ] [ 输入框 ] [ ＋ ] 步进器（替代极小的 Spinbox 箭头）
+        self._make_stepper_btn(rate_frame, "−", lambda: self.step_rate(-1)).pack(side=tk.LEFT)
+        self.spin_r = ttk.Entry(rate_frame, textvariable=self.var_R, font=self.font_input, width=5, justify="center")
+        self.spin_r.pack(side=tk.LEFT, padx=3)
+        self._make_stepper_btn(rate_frame, "+", lambda: self.step_rate(1)).pack(side=tk.LEFT, padx=(0, 8))
+
         for rate in ("1", "3", "6", "9", "13"):
             ttk.Button(
                 rate_frame,
@@ -738,9 +766,7 @@ class TaxCalculator(tk.Tk):
                 command=lambda r=rate: self.set_quick_rate(r),
             ).pack(side=tk.LEFT, padx=2)
 
-        ttk.Label(input_frame, text="② 价款 (不含税):", style="Card.TLabel").grid(
-            row=1, column=0, sticky="e", pady=9, padx=(12, 8)
-        )
+        add_row_label(1, "②", "价款 (不含税)")
         p_row = ttk.Frame(input_frame, style="Card.TFrame")
         p_row.grid(row=1, column=1, pady=9, padx=(0, 12), sticky="ew")
         self.ent_p = ttk.Entry(p_row, textvariable=self.var_P, font=self.font_input, width=20)
@@ -748,9 +774,7 @@ class TaxCalculator(tk.Tk):
         self._make_inline_btn(p_row, "复制", "#ecfdf5", "#d1fae5", "#047857", lambda: self._copy_from_widget(self.ent_p, whole=True)).pack(side=tk.LEFT, padx=(6, 0))
         self._make_inline_btn(p_row, "粘贴", "#e0f2fe", "#bae6fd", "#0369a1", lambda: self._paste_to_widget(self.ent_p, replace_all=True)).pack(side=tk.LEFT, padx=(4, 0))
 
-        ttk.Label(input_frame, text="③ 税款 (税额):", style="Card.TLabel").grid(
-            row=2, column=0, sticky="e", pady=9, padx=(12, 8)
-        )
+        add_row_label(2, "③", "税款 (税额)")
         t_row = ttk.Frame(input_frame, style="Card.TFrame")
         t_row.grid(row=2, column=1, pady=9, padx=(0, 12), sticky="ew")
         self.ent_t = ttk.Entry(t_row, textvariable=self.var_T, font=self.font_input, width=20)
@@ -758,9 +782,7 @@ class TaxCalculator(tk.Tk):
         self._make_inline_btn(t_row, "复制", "#ecfdf5", "#d1fae5", "#047857", lambda: self._copy_from_widget(self.ent_t, whole=True)).pack(side=tk.LEFT, padx=(6, 0))
         self._make_inline_btn(t_row, "粘贴", "#e0f2fe", "#bae6fd", "#0369a1", lambda: self._paste_to_widget(self.ent_t, replace_all=True)).pack(side=tk.LEFT, padx=(4, 0))
 
-        ttk.Label(input_frame, text="④ 总价 (含税):", style="Card.TLabel").grid(
-            row=3, column=0, sticky="e", pady=9, padx=(12, 8)
-        )
+        add_row_label(3, "④", "总价 (含税)")
         total_row = ttk.Frame(input_frame, style="Card.TFrame")
         total_row.grid(row=3, column=1, pady=9, padx=(0, 12), sticky="ew")
         self.ent_total = ttk.Entry(total_row, textvariable=self.var_Total, font=self.font_input, width=20)
@@ -768,9 +790,7 @@ class TaxCalculator(tk.Tk):
         self._make_inline_btn(total_row, "复制", "#ecfdf5", "#d1fae5", "#047857", lambda: self._copy_from_widget(self.ent_total, whole=True)).pack(side=tk.LEFT, padx=(6, 0))
         self._make_inline_btn(total_row, "粘贴", "#e0f2fe", "#bae6fd", "#0369a1", lambda: self._paste_to_widget(self.ent_total, replace_all=True)).pack(side=tk.LEFT, padx=(4, 0))
 
-        ttk.Label(input_frame, text="⑤ 转换数值:", style="Card.TLabel").grid(
-            row=4, column=0, sticky="e", pady=9, padx=(12, 8)
-        )
+        add_row_label(4, "⑤", "转换数值")
         rmb_in_frame = ttk.Frame(input_frame, style="Card.TFrame")
         rmb_in_frame.grid(row=4, column=1, pady=9, padx=(0, 12), sticky="ew")
 
@@ -780,9 +800,7 @@ class TaxCalculator(tk.Tk):
         self._make_inline_btn(rmb_in_frame, "复制", "#ecfdf5", "#d1fae5", "#047857", lambda: self._copy_from_widget(self.ent_rmb_in, whole=True)).pack(side=tk.LEFT, padx=(4, 0))
         self._make_inline_btn(rmb_in_frame, "粘贴", "#e0f2fe", "#bae6fd", "#0369a1", lambda: self._paste_to_widget(self.ent_rmb_in, replace_all=True)).pack(side=tk.LEFT, padx=(4, 0))
 
-        ttk.Label(input_frame, text="大写结果:", style="Rmb.TLabel").grid(
-            row=5, column=0, sticky="e", pady=(9, 14), padx=(12, 8)
-        )
+        add_row_label(5, "￥", "大写结果", is_rmb=True)
         rmb_out_frame = ttk.Frame(input_frame, style="Card.TFrame")
         rmb_out_frame.grid(row=5, column=1, pady=(9, 14), padx=(0, 12), sticky="ew")
         self.ent_rmb_out = ttk.Entry(
@@ -856,11 +874,15 @@ class TaxCalculator(tk.Tk):
         ctrl_frame = ttk.LabelFrame(top_frame, text=" 控制面板 ", style="Card.TLabelframe")
         ctrl_frame.pack(side=tk.RIGHT, fill=tk.Y)
 
-        ttk.Label(ctrl_frame, text="保留小数位数:", style="Card.TLabel").pack(pady=(18, 6), padx=18)
-        self.spin_dec = ttk.Spinbox(
-            ctrl_frame, from_=0, to=6, increment=1, textvariable=self.var_decimals, font=self.font_input, width=8
+        ttk.Label(ctrl_frame, text="保留小数位数:", style="Card.TLabel").pack(pady=(16, 6), padx=18)
+        dec_stepper = ttk.Frame(ctrl_frame, style="Card.TFrame")
+        dec_stepper.pack(padx=18)
+        self._make_stepper_btn(dec_stepper, "−", lambda: self.step_decimals(-1)).pack(side=tk.LEFT)
+        self.spin_dec = ttk.Entry(
+            dec_stepper, textvariable=self.var_decimals, font=self.font_input, width=4, justify="center"
         )
-        self.spin_dec.pack(padx=18)
+        self.spin_dec.pack(side=tk.LEFT, padx=4)
+        self._make_stepper_btn(dec_stepper, "+", lambda: self.step_decimals(1)).pack(side=tk.LEFT)
 
         btn_clear = tk.Button(
             ctrl_frame,
@@ -910,13 +932,35 @@ class TaxCalculator(tk.Tk):
         explain_frame = ttk.LabelFrame(self, text=" 业务逻辑与动态解析 ", style="Card.TLabelframe")
         explain_frame.pack(fill=tk.BOTH, expand=True)
 
-        static_text = "【基础公式】：价款 + 税款 = 总价    |    税款 ÷ 价款 = 税率"
-        ttk.Label(explain_frame, text=static_text, style="Card.TLabel").pack(
-            pady=(8, 4), anchor="w", padx=14
+        formula_header = ttk.Frame(explain_frame, style="Card.TFrame")
+        formula_header.pack(fill=tk.X, pady=(6, 4), padx=14)
+
+        self.ent_static_formula = tk.Entry(
+            formula_header,
+            font=self.font_main,
+            fg=self.COLORS["text"],
+            bg=self.COLORS["card"],
+            readonlybackground=self.COLORS["card"],
+            relief="flat",
+            bd=0,
+            highlightthickness=0,
+            cursor="xterm",
         )
+        self.ent_static_formula.insert(0, "【基础公式】：价款 + 税款 = 总价    |    税款 ÷ 价款 = 税率")
+        self.ent_static_formula.config(state="readonly")
+        self.ent_static_formula.pack(side=tk.LEFT, fill=tk.X, expand=True)
+
+        self._make_inline_btn(
+            formula_header,
+            "复制推导",
+            "#ecfdf5",
+            "#d1fae5",
+            "#047857",
+            lambda: self._copy_from_widget(self.txt_dynamic, whole=True),
+        ).pack(side=tk.RIGHT, padx=(8, 0))
 
         dyn_frame = ttk.Frame(explain_frame, style="Card.TFrame")
-        dyn_frame.pack(fill=tk.BOTH, expand=True, padx=14, pady=(4, 12))
+        dyn_frame.pack(fill=tk.BOTH, expand=True, padx=14, pady=(2, 10))
 
         self.txt_dynamic = tk.Text(
             dyn_frame,
@@ -930,8 +974,11 @@ class TaxCalculator(tk.Tk):
             highlightthickness=0,
             padx=10,
             pady=8,
+            cursor="xterm",
         )
         self.txt_dynamic.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
+        # 保持可鼠标拖选与 Ctrl+C 复制，同时禁止用户输入修改
+        self.txt_dynamic.bind("<Key>", self._readonly_text_key_guard)
 
         scroll_x = ttk.Scrollbar(dyn_frame, orient="horizontal", command=self.txt_dynamic.xview)
         scroll_x.pack(side=tk.BOTTOM, fill=tk.X)
@@ -962,8 +1009,10 @@ class TaxCalculator(tk.Tk):
             self.ent_t,
             self.ent_total,
             self.spin_r,
+            self.spin_dec,
             self.ent_rmb_in,
             self.ent_rmb_out,
+            self.ent_static_formula,
             self.txt_dynamic,
         ]:
             widget.bind("<Button-3>", self.show_context_menu)
@@ -977,6 +1026,53 @@ class TaxCalculator(tk.Tk):
             self.context_menu.tk_popup(event.x_root, event.y_root)
         finally:
             self.context_menu.grab_release()
+
+    def _make_stepper_btn(self, parent, text, cmd):
+        btn = tk.Button(
+            parent,
+            text=text,
+            font=("Microsoft YaHei", 11, "bold"),
+            bg="#e2e8f0",
+            fg="#1e293b",
+            activebackground="#cbd5e1",
+            activeforeground="#0f172a",
+            relief="flat",
+            bd=0,
+            cursor="hand2",
+            takefocus=False,
+            width=2,
+            pady=2,
+            command=cmd,
+        )
+        btn.bind("<Enter>", lambda e: btn.config(bg="#cbd5e1"))
+        btn.bind("<Leave>", lambda e: btn.config(bg="#e2e8f0"))
+        return btn
+
+    def _readonly_text_key_guard(self, event):
+        # 允许 Ctrl+C / Ctrl+A 和方向键选择，拦截一切编辑按键
+        ctrl_pressed = (event.state & 0x4) != 0
+        if ctrl_pressed and event.keysym.lower() in ("c", "a"):
+            return None
+        if event.keysym in ("Left", "Right", "Up", "Down", "Home", "End", "Prior", "Next", "Shift_L", "Shift_R", "Control_L", "Control_R"):
+            return None
+        return "break"
+
+    def step_rate(self, delta: int):
+        raw = self.var_R.get().strip().replace(",", "")
+        try:
+            curr = Decimal(raw) if raw else Decimal("0")
+        except InvalidOperation:
+            curr = Decimal("0")
+        nxt = max(Decimal("0"), min(Decimal("100"), curr + Decimal(delta)))
+        self.set_quick_rate(format_decimal_clean(nxt, max_decimals=2))
+
+    def step_decimals(self, delta: int):
+        try:
+            curr = int(self.var_decimals.get().strip())
+        except ValueError:
+            curr = 2
+        nxt = max(0, min(6, curr + delta))
+        self.var_decimals.set(str(nxt))
 
     def _make_inline_btn(self, parent, text, bg, hover_bg, fg, cmd):
         btn = tk.Button(
@@ -1239,7 +1335,6 @@ class TaxCalculator(tk.Tk):
         return format_decimal_clean(val, max_decimals=max(decimals, 2))
 
     def update_dynamic_formula(self, p, t, total, r, decimals):
-        self.txt_dynamic.config(state="normal")
         self.txt_dynamic.delete("1.0", tk.END)
 
         if p is None or t is None or total is None or r is None:
@@ -1255,8 +1350,6 @@ class TaxCalculator(tk.Tk):
                 f"▶ 推导2：[税款: {t_str}]  ÷  [价款: {p_str}]  =  [税率: {r_str}%]"
             )
             self.txt_dynamic.insert(tk.END, text)
-
-        self.txt_dynamic.config(state="disabled")
 
     def calculate(self, force_format=False):
         vals = {}

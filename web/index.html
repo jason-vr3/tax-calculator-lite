@@ -144,7 +144,7 @@
     /* 左侧表单 */
     .form-row {
       display: grid;
-      grid-template-columns: 108px 1fr;
+      grid-template-columns: 124px 1fr;
       align-items: center;
       gap: 8px;
       margin-bottom: 8px;
@@ -155,15 +155,69 @@
     }
 
     .form-row label {
-      text-align: right;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      text-align: left;
       font-size: 13px;
       color: var(--text);
-      user-select: none;
+    }
+
+    .row-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .row-badge.rmb {
+      background: #fee2e2;
+      color: var(--rmb);
     }
 
     .form-row label.rmb-label {
       color: var(--rmb);
       font-weight: 700;
+    }
+
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .step-btn {
+      width: 28px;
+      height: 31px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #f1f5f9;
+      color: #1e293b;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.12s;
+    }
+    .step-btn:hover { background: #e2e8f0; }
+    .step-btn:active { transform: scale(0.95); }
+
+    .stepper input {
+      width: 52px !important;
+      text-align: center;
+      padding-left: 4px !important;
+      padding-right: 4px !important;
     }
 
     .input-wrap {
@@ -565,9 +619,13 @@
         <div class="card-title">数据录入</div>
 
         <div class="form-row">
-          <label for="inpR">① 税率 (%):</label>
+          <label for="inpR"><span class="row-badge">①</span>税率 (%)</label>
           <div class="input-wrap" style="flex-wrap: wrap;">
-            <input id="inpR" class="rate-input" type="text" inputmode="decimal" value="6" autocomplete="off" />
+            <div class="stepper">
+              <button type="button" class="step-btn" id="btnRateMinus" title="税率 -1">−</button>
+              <input id="inpR" type="text" inputmode="decimal" value="6" autocomplete="off" />
+              <button type="button" class="step-btn" id="btnRatePlus" title="税率 +1">+</button>
+            </div>
             <div class="rate-btns">
               <button type="button" class="chip-btn" data-rate="1">1%</button>
               <button type="button" class="chip-btn" data-rate="3">3%</button>
@@ -579,7 +637,7 @@
         </div>
 
         <div class="form-row">
-          <label for="inpP">② 价款 (不含税):</label>
+          <label for="inpP"><span class="row-badge">②</span>价款 (不含税)</label>
           <div class="input-wrap">
             <input id="inpP" type="text" inputmode="decimal" placeholder="输入不含税价款" autocomplete="off" />
             <button type="button" class="inline-btn copy" data-copy-target="inpP">复制</button>
@@ -588,7 +646,7 @@
         </div>
 
         <div class="form-row">
-          <label for="inpT">③ 税款 (税额):</label>
+          <label for="inpT"><span class="row-badge">③</span>税款 (税额)</label>
           <div class="input-wrap">
             <input id="inpT" type="text" inputmode="decimal" placeholder="输入税额" autocomplete="off" />
             <button type="button" class="inline-btn copy" data-copy-target="inpT">复制</button>
@@ -597,7 +655,7 @@
         </div>
 
         <div class="form-row">
-          <label for="inpTotal">④ 总价 (含税):</label>
+          <label for="inpTotal"><span class="row-badge">④</span>总价 (含税)</label>
           <div class="input-wrap">
             <input id="inpTotal" type="text" inputmode="decimal" placeholder="输入含税总价" autocomplete="off" />
             <button type="button" class="inline-btn copy" data-copy-target="inpTotal">复制</button>
@@ -606,7 +664,7 @@
         </div>
 
         <div class="form-row">
-          <label for="inpRmbIn">⑤ 转换数值:</label>
+          <label for="inpRmbIn"><span class="row-badge">⑤</span>转换数值</label>
           <div class="input-wrap">
             <input id="inpRmbIn" type="text" inputmode="decimal" placeholder="输入金额转财务大写" autocomplete="off" />
             <button type="button" class="chip-btn" id="btnFillTotal">填入总价</button>
@@ -616,7 +674,7 @@
         </div>
 
         <div class="form-row">
-          <label for="inpRmbOut" class="rmb-label">大写结果:</label>
+          <label for="inpRmbOut" class="rmb-label"><span class="row-badge rmb">￥</span>大写结果</label>
           <div class="input-wrap">
             <input id="inpRmbOut" class="rmb-out" type="text" readonly placeholder="自动生成人民币大写" />
             <button type="button" class="inline-btn copy" data-copy-target="inpRmbOut">复制</button>
@@ -656,7 +714,11 @@
         <div class="ctrl-stack">
           <div class="dec-box">
             <label for="inpDecimals">保留小数位数 (0-6):</label>
-            <input id="inpDecimals" type="number" min="0" max="6" step="1" value="2" />
+            <div class="stepper" style="width: 100%; justify-content: space-between;">
+              <button type="button" class="step-btn" id="btnDecMinus" title="小数位 -1">−</button>
+              <input id="inpDecimals" type="text" inputmode="numeric" value="2" style="flex: 1; width: auto !important;" />
+              <button type="button" class="step-btn" id="btnDecPlus" title="小数位 +1">+</button>
+            </div>
           </div>
 
           <button type="button" class="btn-block btn-danger" id="btnClear">清空并重置</button>
@@ -677,6 +739,7 @@
       <div class="card-title">
         <span>业务逻辑与动态解析</span>
         <span class="formula-static">【基础公式】：价款 + 税款 = 总价 &nbsp;|&nbsp; 税款 ÷ 价款 = 税率</span>
+        <button type="button" class="inline-btn copy" id="btnCopyFormula">复制推导</button>
       </div>
       <div class="formula-box" id="formulaBox">▶ 实时推导：等待输入数据...</div>
     </section>
@@ -1143,6 +1206,37 @@
       inpRmbOut.addEventListener("click", () => markActive(inpRmbOut));
 
       inpDecimals.addEventListener("input", () => calculate(true));
+
+      // 税率 & 小数位步进按钮
+      $("btnRateMinus").addEventListener("click", () => {
+        const curr = parseNum(fields.R.value) ?? 0;
+        const nxt = Math.max(0, Math.min(100, curr - 1));
+        fields.R.value = formatRate(nxt, 2);
+        editHistory = editHistory.filter((k) => k !== "R");
+        editHistory.unshift("R");
+        markActive(fields.R);
+        calculate(true);
+      });
+      $("btnRatePlus").addEventListener("click", () => {
+        const curr = parseNum(fields.R.value) ?? 0;
+        const nxt = Math.max(0, Math.min(100, curr + 1));
+        fields.R.value = formatRate(nxt, 2);
+        editHistory = editHistory.filter((k) => k !== "R");
+        editHistory.unshift("R");
+        markActive(fields.R);
+        calculate(true);
+      });
+      $("btnDecMinus").addEventListener("click", () => {
+        inpDecimals.value = String(Math.max(0, getDecimals() - 1));
+        calculate(true);
+      });
+      $("btnDecPlus").addEventListener("click", () => {
+        inpDecimals.value = String(Math.min(6, getDecimals() + 1));
+        calculate(true);
+      });
+      $("btnCopyFormula").addEventListener("click", () => {
+        copyText(formulaBox.textContent.trim());
+      });
 
       // 快捷税率按钮
       document.querySelectorAll("[data-rate]").forEach((btn) => {
