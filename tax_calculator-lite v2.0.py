@@ -155,13 +155,8 @@ class BuiltInCalculator(tk.Toplevel):
     def __init__(self, master):
         super().__init__(master)
         self.title("简易计算器")
-        self.geometry("330x480")
         self.resizable(False, False)
         self.configure(bg="#f4f7fb")
-
-        x = master.winfo_x() + (master.winfo_width() // 2) - 165
-        y = master.winfo_y() + (master.winfo_height() // 2) - 240
-        self.geometry(f"+{max(x, 20)}+{max(y, 20)}")
         self.attributes("-topmost", True)
 
         self.expr_var = tk.StringVar()
@@ -171,6 +166,14 @@ class BuiltInCalculator(tk.Toplevel):
 
         self.setup_ui()
         self.setup_context_menu()
+
+        # 自适应高分屏 DPI 尺寸，避免窗口裁切
+        self.update_idletasks()
+        w = max(self.winfo_reqwidth() + 16, 330)
+        h = max(self.winfo_reqheight() + 16, 460)
+        x = master.winfo_x() + (master.winfo_width() // 2) - (w // 2)
+        y = master.winfo_y() + (master.winfo_height() // 2) - (h // 2)
+        self.geometry(f"{w}x{h}+{max(x, 20)}+{max(y, 20)}")
         self.display.focus_set()
 
     def setup_ui(self):
@@ -461,9 +464,8 @@ class TaxCalculator(tk.Tk):
         super().__init__()
 
         self.title("税费及价款计算工具 v2.0 - By jason-vr3")
-        self.geometry("1080x670")
         self.configure(bg=self.COLORS["bg"], padx=16, pady=12)
-        self.resizable(False, False)
+        self.resizable(True, True)
 
         self.font_small = ("Microsoft YaHei", 9)
         self.font_main = ("Microsoft YaHei", 10)
@@ -481,7 +483,7 @@ class TaxCalculator(tk.Tk):
 
         self.var_RMB_in = tk.StringVar()
         self.var_RMB_out = tk.StringVar()
-        self.var_status = tk.StringVar(value="就绪 · 点击输入框后可使用右侧小键盘或“复制/粘贴”按钮")
+        self.var_status = tk.StringVar(value="就绪 · 可直接点输入框旁或小键盘的“复制/粘贴”")
 
         self.is_updating = False
         self.edit_history = ["R"]
@@ -496,6 +498,19 @@ class TaxCalculator(tk.Tk):
         self.setup_ui()
         self.setup_traces()
         self.update_dynamic_formula(None, None, None, None, None)
+
+        # 根据当前系统 DPI 自动计算完整显示所需的窗口宽高，彻底避免高分屏裁切
+        self.update_idletasks()
+        req_w = self.winfo_reqwidth() + 24
+        req_h = self.winfo_reqheight() + 20
+        scr_w = self.winfo_screenwidth()
+        scr_h = self.winfo_screenheight()
+        win_w = min(req_w, scr_w - 40)
+        win_h = min(req_h, scr_h - 80)
+        pos_x = max((scr_w - win_w) // 2, 10)
+        pos_y = max((scr_h - win_h) // 2 - 20, 10)
+        self.geometry(f"{win_w}x{win_h}+{pos_x}+{pos_y}")
+        self.minsize(min(req_w, scr_w - 40), min(req_h, scr_h - 80))
 
         self.ent_p.focus_set()
         self.active_widget = self.ent_p
@@ -573,7 +588,7 @@ class TaxCalculator(tk.Tk):
         header_frame.pack(fill=tk.X, pady=(0, 10))
 
         title_box = tk.Frame(header_frame, bg=self.COLORS["bg"])
-        title_box.pack(side=tk.LEFT)
+        title_box.pack(side=tk.LEFT, padx=(0, 20))
 
         tk.Label(
             title_box,
@@ -634,36 +649,31 @@ class TaxCalculator(tk.Tk):
     def show_about_dialog(self, event=None):
         about_win = tk.Toplevel(self)
         about_win.title("关于本工具")
-        about_win.geometry("450x350")
         about_win.resizable(False, False)
-        about_win.configure(bg="#ffffff")
-
-        x = self.winfo_x() + (self.winfo_width() // 2) - 225
-        y = self.winfo_y() + (self.winfo_height() // 2) - 175
-        about_win.geometry(f"+{max(x, 20)}+{max(y, 20)}")
+        about_win.configure(bg="#ffffff", padx=24, pady=18)
 
         tk.Label(
             about_win,
             text="税费及价款实时计算器",
-            font=("Microsoft YaHei", 16, "bold"),
+            font=("Microsoft YaHei", 15, "bold"),
             bg="#ffffff",
             fg="#0f172a",
-        ).pack(pady=(24, 4))
+        ).pack(pady=(6, 4))
         tk.Label(
             about_win,
             text="Version 2.0 (复制粘贴与高精度优化版)",
             font=self.font_small,
             bg="#ffffff",
             fg="#64748b",
-        ).pack(pady=(0, 14))
+        ).pack(pady=(0, 12))
 
         desc = (
             "【使用说明】\n"
             "1. 锚定计算：默认保持【税率】不变，修改任意金额自动反推。\n"
             "   （如需反算税率，请先清空税率框，再输入任意两个金额）\n"
             "2. 精准财务舍入：采用 Decimal 四舍五入，杜绝浮点误差。\n"
-            "3. 一键复制粘贴：小键盘底部提供“复制/粘贴”按钮，并修复\n"
-            "   鼠标右键菜单；粘贴自动清理 ¥/￥/空格。\n"
+            "3. 一键复制粘贴：输入框旁与小键盘均提供“复制/粘贴”按钮，\n"
+            "   粘贴自动清理 ¥/￥/空格，无需右键操作。\n"
             "4. 财务大写：支持一键填入总价、支持负数与角分厘转换。"
         )
 
@@ -674,22 +684,29 @@ class TaxCalculator(tk.Tk):
             justify="left",
             bg="#ffffff",
             fg="#334155",
-        ).pack(padx=24, anchor="w")
+        ).pack(anchor="w", pady=(0, 14))
 
-        tk.Label(
-            about_win,
-            text="Author: jason-vr3",
-            font=("Consolas", 11, "bold"),
-            bg="#ffffff",
-            fg="#1e293b",
-        ).pack(side=tk.BOTTOM, pady=(0, 14))
         tk.Label(
             about_win,
             text="版权所有 © 2026 保留所有权利",
             font=self.font_small,
             bg="#ffffff",
             fg="#94a3b8",
-        ).pack(side=tk.BOTTOM, pady=(0, 4))
+        ).pack(pady=(4, 2))
+        tk.Label(
+            about_win,
+            text="Author: jason-vr3",
+            font=("Consolas", 11, "bold"),
+            bg="#ffffff",
+            fg="#1e293b",
+        ).pack(pady=(0, 4))
+
+        about_win.update_idletasks()
+        w = about_win.winfo_reqwidth() + 20
+        h = about_win.winfo_reqheight() + 16
+        x = self.winfo_x() + (self.winfo_width() // 2) - (w // 2)
+        y = self.winfo_y() + (self.winfo_height() // 2) - (h // 2)
+        about_win.geometry(f"{w}x{h}+{max(x, 20)}+{max(y, 20)}")
 
         about_win.transient(self)
         about_win.grab_set()
@@ -703,15 +720,15 @@ class TaxCalculator(tk.Tk):
         input_frame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 12))
 
         ttk.Label(input_frame, text="① 税率 (%):", style="Card.TLabel").grid(
-            row=0, column=0, sticky="e", pady=13, padx=(14, 10)
+            row=0, column=0, sticky="e", pady=9, padx=(12, 8)
         )
         rate_frame = ttk.Frame(input_frame, style="Card.TFrame")
-        rate_frame.grid(row=0, column=1, sticky="w", pady=13, padx=(0, 14))
+        rate_frame.grid(row=0, column=1, sticky="w", pady=9, padx=(0, 12))
 
         self.spin_r = ttk.Spinbox(
             rate_frame, from_=0, to=100, increment=1, textvariable=self.var_R, font=self.font_input, width=6
         )
-        self.spin_r.pack(side=tk.LEFT, padx=(0, 8))
+        self.spin_r.pack(side=tk.LEFT, padx=(0, 6))
         for rate in ("1", "3", "6", "9", "13"):
             ttk.Button(
                 rate_frame,
@@ -722,54 +739,54 @@ class TaxCalculator(tk.Tk):
             ).pack(side=tk.LEFT, padx=2)
 
         ttk.Label(input_frame, text="② 价款 (不含税):", style="Card.TLabel").grid(
-            row=1, column=0, sticky="e", pady=13, padx=(14, 10)
+            row=1, column=0, sticky="e", pady=9, padx=(12, 8)
         )
         p_row = ttk.Frame(input_frame, style="Card.TFrame")
-        p_row.grid(row=1, column=1, pady=13, padx=(0, 14), sticky="ew")
-        self.ent_p = ttk.Entry(p_row, textvariable=self.var_P, font=self.font_input, width=22)
+        p_row.grid(row=1, column=1, pady=9, padx=(0, 12), sticky="ew")
+        self.ent_p = ttk.Entry(p_row, textvariable=self.var_P, font=self.font_input, width=20)
         self.ent_p.pack(side=tk.LEFT, fill=tk.X, expand=True)
         self._make_inline_btn(p_row, "复制", "#ecfdf5", "#d1fae5", "#047857", lambda: self._copy_from_widget(self.ent_p, whole=True)).pack(side=tk.LEFT, padx=(6, 0))
         self._make_inline_btn(p_row, "粘贴", "#e0f2fe", "#bae6fd", "#0369a1", lambda: self._paste_to_widget(self.ent_p, replace_all=True)).pack(side=tk.LEFT, padx=(4, 0))
 
         ttk.Label(input_frame, text="③ 税款 (税额):", style="Card.TLabel").grid(
-            row=2, column=0, sticky="e", pady=13, padx=(14, 10)
+            row=2, column=0, sticky="e", pady=9, padx=(12, 8)
         )
         t_row = ttk.Frame(input_frame, style="Card.TFrame")
-        t_row.grid(row=2, column=1, pady=13, padx=(0, 14), sticky="ew")
-        self.ent_t = ttk.Entry(t_row, textvariable=self.var_T, font=self.font_input, width=22)
+        t_row.grid(row=2, column=1, pady=9, padx=(0, 12), sticky="ew")
+        self.ent_t = ttk.Entry(t_row, textvariable=self.var_T, font=self.font_input, width=20)
         self.ent_t.pack(side=tk.LEFT, fill=tk.X, expand=True)
         self._make_inline_btn(t_row, "复制", "#ecfdf5", "#d1fae5", "#047857", lambda: self._copy_from_widget(self.ent_t, whole=True)).pack(side=tk.LEFT, padx=(6, 0))
         self._make_inline_btn(t_row, "粘贴", "#e0f2fe", "#bae6fd", "#0369a1", lambda: self._paste_to_widget(self.ent_t, replace_all=True)).pack(side=tk.LEFT, padx=(4, 0))
 
         ttk.Label(input_frame, text="④ 总价 (含税):", style="Card.TLabel").grid(
-            row=3, column=0, sticky="e", pady=13, padx=(14, 10)
+            row=3, column=0, sticky="e", pady=9, padx=(12, 8)
         )
         total_row = ttk.Frame(input_frame, style="Card.TFrame")
-        total_row.grid(row=3, column=1, pady=13, padx=(0, 14), sticky="ew")
-        self.ent_total = ttk.Entry(total_row, textvariable=self.var_Total, font=self.font_input, width=22)
+        total_row.grid(row=3, column=1, pady=9, padx=(0, 12), sticky="ew")
+        self.ent_total = ttk.Entry(total_row, textvariable=self.var_Total, font=self.font_input, width=20)
         self.ent_total.pack(side=tk.LEFT, fill=tk.X, expand=True)
         self._make_inline_btn(total_row, "复制", "#ecfdf5", "#d1fae5", "#047857", lambda: self._copy_from_widget(self.ent_total, whole=True)).pack(side=tk.LEFT, padx=(6, 0))
         self._make_inline_btn(total_row, "粘贴", "#e0f2fe", "#bae6fd", "#0369a1", lambda: self._paste_to_widget(self.ent_total, replace_all=True)).pack(side=tk.LEFT, padx=(4, 0))
 
         ttk.Label(input_frame, text="⑤ 转换数值:", style="Card.TLabel").grid(
-            row=4, column=0, sticky="e", pady=13, padx=(14, 10)
+            row=4, column=0, sticky="e", pady=9, padx=(12, 8)
         )
         rmb_in_frame = ttk.Frame(input_frame, style="Card.TFrame")
-        rmb_in_frame.grid(row=4, column=1, pady=13, padx=(0, 14), sticky="ew")
+        rmb_in_frame.grid(row=4, column=1, pady=9, padx=(0, 12), sticky="ew")
 
-        self.ent_rmb_in = ttk.Entry(rmb_in_frame, textvariable=self.var_RMB_in, font=self.font_input, width=16)
+        self.ent_rmb_in = ttk.Entry(rmb_in_frame, textvariable=self.var_RMB_in, font=self.font_input, width=14)
         self.ent_rmb_in.pack(side=tk.LEFT, fill=tk.X, expand=True)
         self._make_inline_btn(rmb_in_frame, "填入总价", "#eff6ff", "#dbeafe", "#1d4ed8", self.fill_rmb_from_total).pack(side=tk.LEFT, padx=(6, 0))
         self._make_inline_btn(rmb_in_frame, "复制", "#ecfdf5", "#d1fae5", "#047857", lambda: self._copy_from_widget(self.ent_rmb_in, whole=True)).pack(side=tk.LEFT, padx=(4, 0))
         self._make_inline_btn(rmb_in_frame, "粘贴", "#e0f2fe", "#bae6fd", "#0369a1", lambda: self._paste_to_widget(self.ent_rmb_in, replace_all=True)).pack(side=tk.LEFT, padx=(4, 0))
 
         ttk.Label(input_frame, text="大写结果:", style="Rmb.TLabel").grid(
-            row=5, column=0, sticky="e", pady=(13, 18), padx=(14, 10)
+            row=5, column=0, sticky="e", pady=(9, 14), padx=(12, 8)
         )
         rmb_out_frame = ttk.Frame(input_frame, style="Card.TFrame")
-        rmb_out_frame.grid(row=5, column=1, pady=(13, 18), padx=(0, 14), sticky="ew")
+        rmb_out_frame.grid(row=5, column=1, pady=(9, 14), padx=(0, 12), sticky="ew")
         self.ent_rmb_out = ttk.Entry(
-            rmb_out_frame, textvariable=self.var_RMB_out, font=self.font_input, width=22, foreground="#c0392b"
+            rmb_out_frame, textvariable=self.var_RMB_out, font=self.font_input, width=20, foreground="#c0392b"
         )
         self.ent_rmb_out.pack(side=tk.LEFT, fill=tk.X, expand=True)
         self.ent_rmb_out.config(state="readonly")
